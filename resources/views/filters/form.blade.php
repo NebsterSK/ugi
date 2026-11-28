@@ -36,22 +36,28 @@ $selectedLocations = old('locations', $filter->locations?->map->value->all() ?? 
 </div>
 
 <div class="row">
-    <div class="col-md-4 mb-3">
+    <div class="col-6 col-md-3 mb-3">
         <label for="price_from" class="form-label">Price from (€)</label>
         <input type="number" id="price_from" name="price_from" min="0" step="1000" class="form-control @error('price_from') is-invalid @enderror" value="{{ old('price_from', $filter->price_from) }}">
         @error('price_from')<div class="invalid-feedback">{{ $message }}</div>@enderror
     </div>
 
-    <div class="col-md-4 mb-3">
+    <div class="col-6 col-md-3 mb-3">
         <label for="price_to" class="form-label">Price to (€)</label>
         <input type="number" id="price_to" name="price_to" min="0" step="1000" class="form-control @error('price_to') is-invalid @enderror" value="{{ old('price_to', $filter->price_to) }}">
         @error('price_to')<div class="invalid-feedback">{{ $message }}</div>@enderror
     </div>
 
-    <div class="col-md-4 mb-3">
+    <div class="col-6 col-md-3 mb-3">
         <label for="area_from" class="form-label">Area from (m2)</label>
         <input type="number" id="area_from" name="area_from" min="0" class="form-control @error('area_from') is-invalid @enderror" value="{{ old('area_from', $filter->area_from) }}">
         @error('area_from')<div class="invalid-feedback">{{ $message }}</div>@enderror
+    </div>
+
+    <div class="col-6 col-md-3 mb-3">
+        <label for="area_to" class="form-label">Area to (m2)</label>
+        <input type="number" id="area_to" name="area_to" min="0" class="form-control @error('area_to') is-invalid @enderror" value="{{ old('area_to', $filter->area_to) }}">
+        @error('area_to')<div class="invalid-feedback">{{ $message }}</div>@enderror
     </div>
 </div>
 

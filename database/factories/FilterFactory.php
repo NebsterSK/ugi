@@ -21,6 +21,7 @@ class FilterFactory extends Factory
             'price_from' => $this->faker->optional()->numberBetween(200000, 250000),
             'price_to' => $this->faker->optional()->numberBetween(250000, 300000),
             'area_from' => $this->faker->optional()->numberBetween(60, 90),
+            'area_to' => $this->faker->optional()->numberBetween(90, 120),
             'is_active' => true,
         ];
     }

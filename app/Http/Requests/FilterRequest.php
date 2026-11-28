@@ -47,6 +47,12 @@ class FilterRequest extends FormRequest
                 'integer',
                 'min:0',
             ],
+            'area_to' => [
+                'nullable',
+                'integer',
+                'min:0',
+                Rule::when($this->filled('area_from'), 'gte:area_from'),
+            ],
             'is_active' => [
                 'boolean',
             ],
@@ -59,11 +65,12 @@ class FilterRequest extends FormRequest
             'name.unique' => 'A filter with this name already exists.',
             'locations.required' => 'Select at least one location.',
             'price_to.gte' => 'Price to must be greater than or equal to price from.',
+            'area_to.gte' => 'Area to must be greater than or equal to area from.',
         ];
     }
 
     /**
-     * @return array{name: string, property_type: string, locations: array<int, string>, price_from: int|null, price_to: int|null, area_from: int|null, is_active: bool}
+     * @return array{name: string, property_type: string, locations: array<int, string>, price_from: int|null, price_to: int|null, area_from: int|null, area_to: int|null, is_active: bool}
      */
     public function filterAttributes(): array
     {
@@ -74,6 +81,7 @@ class FilterRequest extends FormRequest
             'price_from' => $this->validated('price_from'),
             'price_to' => $this->validated('price_to'),
             'area_from' => $this->validated('area_from'),
+            'area_to' => $this->validated('area_to'),
             'is_active' => $this->boolean('is_active'),
         ];
     }

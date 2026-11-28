@@ -26,7 +26,7 @@
                         <th>Property type</th>
                         <th>Locations</th>
                         <th>Price</th>
-                        <th>Area from</th>
+                        <th>Area</th>
                         <th>Active</th>
                         <th></th>
                     </tr>
@@ -43,7 +43,11 @@
                                 –
                                 {{ $filter->price_to !== null ? '€ '.number_format($filter->price_to, 0, ',', ' ') : '–' }}
                             </td>
-                            <td>{{ $filter->area_from !== null ? $filter->area_from.' m2' : '–' }}</td>
+                            <td class="text-nowrap">
+                                {{ $filter->area_from !== null ? $filter->area_from.' m2' : '–' }}
+                                –
+                                {{ $filter->area_to !== null ? $filter->area_to.' m2' : '–' }}
+                            </td>
                             <td>
                                 @if($filter->is_active)
                                     <a href="{{ route('filters.toggleActive', $filter) }}" class="btn btn-sm btn-success"><i class="fa-solid fa-toggle-on"></i> Active</a>

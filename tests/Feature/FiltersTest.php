@@ -78,6 +78,7 @@ it('creates a filter', function () {
         ->and($filter->price_from)->toBe(200000)
         ->and($filter->price_to)->toBe(250000)
         ->and($filter->area_from)->toBeNull()
+        ->and($filter->area_to)->toBeNull()
         ->and($filter->is_active)->toBeTrue();
 });
 
@@ -90,6 +91,7 @@ it('updates a filter', function () {
             'property_type' => '4-izbove-byty',
             'locations' => ['100012514'],
             'area_from' => '80',
+            'area_to' => '110',
             'is_active' => '0',
         ])
         ->assertRedirect(route('filters.index'));
@@ -101,6 +103,7 @@ it('updates a filter', function () {
         ->and($filter->locations->all())->toBe([Location::Raca])
         ->and($filter->price_from)->toBeNull()
         ->and($filter->area_from)->toBe(80)
+        ->and($filter->area_to)->toBe(110)
         ->and($filter->is_active)->toBeFalse();
 });
 
@@ -123,6 +126,7 @@ it('validates the filter', function (array $data, string $invalidField) {
     'negative price' => [['price_from' => '-1'], 'price_from'],
     'price to below price from' => [['price_from' => '250000', 'price_to' => '200000'], 'price_to'],
     'non-numeric area' => [['area_from' => 'big'], 'area_from'],
+    'area to below area from' => [['area_from' => '90', 'area_to' => '80'], 'area_to'],
 ]);
 
 it('requires a unique name', function () {
@@ -165,6 +169,7 @@ it('opens the create form prefilled from a duplicated filter without its name', 
         'price_from' => 210000,
         'price_to' => 260000,
         'area_from' => 72,
+        'area_to' => 100,
     ]);
 
     $this->actingAs(User::factory()->create())
@@ -177,7 +182,8 @@ it('opens the create form prefilled from a duplicated filter without its name', 
             && $duplicate->locations->all() === [Location::Raca]
             && $duplicate->price_from === 210000
             && $duplicate->price_to === 260000
-            && $duplicate->area_from === 72)
+            && $duplicate->area_from === 72
+            && $duplicate->area_to === 100)
         ->assertDontSee('value="Original"', false)
         ->assertSee('value="210000"', false);
 
@@ -227,8 +233,9 @@ it('builds the search url', function () {
         'price_from' => null,
         'price_to' => 300000,
         'area_from' => 70,
+        'area_to' => 95,
     ]);
 
-    expect($filter->url())->toBe('https://www.nehnutelnosti.sk/vysledky/3-izbove-byty/predaj?locations=100012513&locations=100012511&priceTo=300000&areaFrom=70')
-        ->and($filter->url(3))->toBe('https://www.nehnutelnosti.sk/vysledky/3-izbove-byty/predaj?locations=100012513&locations=100012511&priceTo=300000&areaFrom=70&page=3');
+    expect($filter->url())->toBe('https://www.nehnutelnosti.sk/vysledky/3-izbove-byty/predaj?locations=100012513&locations=100012511&priceTo=300000&areaFrom=70&areaTo=95')
+        ->and($filter->url(3))->toBe('https://www.nehnutelnosti.sk/vysledky/3-izbove-byty/predaj?locations=100012513&locations=100012511&priceTo=300000&areaFrom=70&areaTo=95&page=3');
 });

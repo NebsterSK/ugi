@@ -20,6 +20,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $price_from
  * @property int|null $price_to
  * @property int|null $area_from
+ * @property int|null $area_to
  * @property bool $is_active
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -56,6 +57,7 @@ class Filter extends Model
         'price_from',
         'price_to',
         'area_from',
+        'area_to',
         'is_active',
     ];
 
@@ -65,6 +67,7 @@ class Filter extends Model
         'price_from' => 'integer',
         'price_to' => 'integer',
         'area_from' => 'integer',
+        'area_to' => 'integer',
         'is_active' => 'boolean',
     ];
 
@@ -89,6 +92,7 @@ class Filter extends Model
             'priceFrom' => $this->price_from,
             'priceTo' => $this->price_to,
             'areaFrom' => $this->area_from,
+            'areaTo' => $this->area_to,
             'page' => $page > 1 ? $page : null,
         ];
 
