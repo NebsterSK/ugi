@@ -32,6 +32,8 @@ class SniffFilter
 
     protected const string SELECTOR_PRICE_PER_SQM = 'a.MuiStack-root > p.MuiTypography-root.MuiTypography-label1';
 
+    protected const string SELECTOR_CANONICAL = 'link[rel="canonical"]';
+
     protected const int DUPLICATE_TITLE_SIMILARITY = 90;
 
     protected const int DUPLICATE_AREA_TOLERANCE = 2;
@@ -59,15 +61,23 @@ class SniffFilter
 
         $page = 1;
 
-        do {
+        while (true) {
             $url = $filter->url($page);
 
             $this->write('<info>Requesting: '.$url.'</info>');
 
-            $response = Http::get($url);
+            $response = Http::withoutRedirecting()->get($url);
+
+            if ($response->redirect()) {
+                $this->rejectResultsPage($filter, $url, 'redirected to '.$response->header('Location'));
+                break;
+            }
 
             if ($page === 1) {
                 $response->throw();
+            } elseif (! $response->ok()) {
+                $this->write('<info>Page '.$page.' returned HTTP '.$response->status().', stopping.</info>');
+                break;
             }
 
             $crawler = new Crawler($response->body());
@@ -79,12 +89,19 @@ class SniffFilter
                 break;
             }
 
+            $canonicalUrl = $this->canonicalUrl($crawler);
+
+            if ($canonicalUrl !== null && $canonicalUrl !== $url) {
+                $this->rejectResultsPage($filter, $url, 'canonical URL is '.$canonicalUrl);
+                break;
+            }
+
             $entries->each(fn (Crawler $node) => $this->saveEntry($node));
 
             $page++;
 
             Sleep::for(rand(1, 3))->seconds();
-        } while ($response->ok());
+        }
 
         return $this->counts;
     }
@@ -180,6 +197,33 @@ class SniffFilter
         $this->counts['saved']++;
 
         $this->write('Entry created or updated: '.$title);
+    }
+
+    /**
+     * Canonical URL of the results page, null when the page does not declare one.
+     */
+    protected function canonicalUrl(Crawler $crawler): ?string
+    {
+        $canonicalLink = $crawler->filter(self::SELECTOR_CANONICAL);
+
+        return $canonicalLink->count() > 0 ? $canonicalLink->attr('href') : null;
+    }
+
+    /**
+     * Count a results page that is not the requested one as failed, so its listings (e.g. the unfiltered
+     * results the site falls back to when it does not recognise a parameter) are not saved.
+     */
+    protected function rejectResultsPage(Filter $filter, string $url, string $reason): void
+    {
+        Log::warning('Results page does not match the filter, its parameters were probably not applied', [
+            'filter_id' => $filter->id,
+            'url' => $url,
+            'reason' => $reason,
+        ]);
+
+        $this->write('<error>Results page does not match the filter ('.$reason.'), stopping.</error>');
+
+        $this->counts['failed']++;
     }
 
     /**

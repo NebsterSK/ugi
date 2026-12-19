@@ -1,6 +1,7 @@
 <?php
 
 use App\Console\Commands\Sniff;
+use App\Enums\Location;
 use App\Enums\SniffRunStatus;
 use App\Jobs\SniffFilterJob;
 use App\Mail\NewEntriesFound;
@@ -26,7 +27,7 @@ beforeEach(function () {
 /**
  * @param  array<int, array{internal_id?: string, title?: string, rooms?: int, area?: int}>  $listings
  */
-function resultsPage(array $listings = [[]]): string
+function resultsPage(array $listings = [[]], ?string $canonicalUrl = null): string
 {
     $html = collect($listings)->map(function (array $listing): string {
         $listing = [
@@ -54,7 +55,9 @@ function resultsPage(array $listings = [[]]): string
             HTML;
     })->implode('');
 
-    return '<html><body>'.$html.'</body></html>';
+    $head = $canonicalUrl !== null ? '<link rel="canonical" href="'.htmlspecialchars($canonicalUrl).'"/>' : '';
+
+    return '<html><head>'.$head.'</head><body>'.$html.'</body></html>';
 }
 
 it('sniffs every active filter', function () {
@@ -354,6 +357,71 @@ it('fails and emails when a results page cannot be loaded', function () {
         ->finished_at->not->toBeNull();
 
     Mail::assertSent(SniffFailed::class, fn (SniffFailed $mail): bool => str_contains($mail->error, '403'));
+});
+
+it('saves listings from a results page whose canonical URL is the requested one', function () {
+    $filter = Filter::factory()->create(['locations' => [Location::NoveMesto, Location::Ruzinov]]);
+
+    Http::fake(['*' => Http::sequence()->push(resultsPage(canonicalUrl: $filter->url()))->push('<html><body></body></html>')]);
+
+    $this->artisan(Sniff::class)->assertSuccessful();
+
+    expect(Entry::pluck('internal_id')->all())->toBe(['JuAbc123']);
+});
+
+it('fails without saving anything when the site redirects the filter elsewhere', function () {
+    Mail::fake();
+    config(['mail.notification_recipient' => 'me@example.com']);
+    Http::fake(['*' => Http::sequence()
+        ->push('', 301, ['Location' => 'https://www.nehnutelnosti.sk/vysledky'])
+        ->push(resultsPage())]);
+
+    Filter::factory()->create();
+
+    $this->artisan(Sniff::class)
+        ->expectsOutputToContain('Results page does not match the filter')
+        ->assertFailed();
+
+    Http::assertSentCount(1);
+
+    expect(Entry::count())->toBe(0)
+        ->and(SniffRun::sole())
+        ->status->toBe(SniffRunStatus::Failed)
+        ->failed_count->toBe(1);
+
+    Mail::assertNotSent(NewEntriesFound::class);
+});
+
+it('fails without saving anything when the results page is not the requested one', function () {
+    Mail::fake();
+    config(['mail.notification_recipient' => 'me@example.com']);
+    Http::fake(['*' => Http::response(resultsPage(canonicalUrl: 'https://www.nehnutelnosti.sk/vysledky'))]);
+
+    Filter::factory()->create();
+
+    $this->artisan(Sniff::class)
+        ->expectsOutputToContain('canonical URL is https://www.nehnutelnosti.sk/vysledky')
+        ->assertFailed();
+
+    Http::assertSentCount(1);
+
+    expect(Entry::count())->toBe(0)
+        ->and(SniffRun::sole()->failed_count)->toBe(1);
+
+    Mail::assertNotSent(NewEntriesFound::class);
+});
+
+it('stops without parsing a next results page that is not found', function () {
+    Http::fake(['*' => Http::sequence()
+        ->push(resultsPage())
+        ->push(resultsPage([['internal_id' => 'Other1', 'title' => 'Kancelárie na prenájom']]), 404)]);
+
+    Filter::factory()->create();
+
+    $this->artisan(Sniff::class)->assertSuccessful();
+
+    expect(Entry::pluck('internal_id')->all())->toBe(['JuAbc123'])
+        ->and(SniffRun::sole()->failed_count)->toBe(0);
 });
 
 it('emails the failure even when the run cannot be recorded', function () {
