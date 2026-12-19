@@ -23,6 +23,29 @@ class NewEntryTable extends DataTableComponent
         $this->setTdAttributes(fn (Column $column, Entry $row): array => $column->isField('price_per_sqm')
             ? ['style' => '--bs-table-bg: '.$row->price_per_sqm_background]
             : []);
+        $this->setBulkActions([
+            'markSelectedAsViewed' => 'View',
+            'deleteSelected' => 'Delete',
+        ]);
+        $this->setBulkActionConfirms(['deleteSelected']);
+        $this->setBulkActionConfirmMessage('deleteSelected', 'Delete the selected entries?');
+    }
+
+    /**
+     * Mark the selected entries as seen, which moves them from New to Seen.
+     */
+    public function markSelectedAsViewed(): void
+    {
+        Entry::query()->newState()->whereKey($this->getSelected())->update(['seen_at' => now()]);
+
+        $this->clearSelected();
+    }
+
+    public function deleteSelected(): void
+    {
+        Entry::query()->newState()->whereKey($this->getSelected())->delete();
+
+        $this->clearSelected();
     }
 
     public function columns(): array
@@ -65,6 +88,7 @@ class NewEntryTable extends DataTableComponent
     public function builder(): Builder
     {
         return Entry::newState()->select([
+            'id',
             'title',
             'created_at',
         ]);

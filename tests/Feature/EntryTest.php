@@ -46,3 +46,46 @@ it('shows the price per m2 with a coloured background in the entries table and o
 
     $this->get(route('entries.show', $entry))->assertSee('<span class="px-1 rounded fw-bold" style="background-color: hsl(120, 70%, 82%)">', false);
 });
+
+it('marks the selected new entries as viewed', function () {
+    $this->actingAs(User::factory()->create());
+
+    $selected = Entry::factory()->newState()->create();
+    $other = Entry::factory()->newState()->create();
+
+    Livewire::test(NewEntryTable::class)
+        ->set('selected', [(string) $selected->id])
+        ->call('markSelectedAsViewed')
+        ->assertSet('selected', []);
+
+    expect($selected->refresh()->seen_at)->not->toBeNull()
+        ->and($other->refresh()->seen_at)->toBeNull();
+});
+
+it('deletes the selected new entries', function () {
+    $this->actingAs(User::factory()->create());
+
+    $selected = Entry::factory()->newState()->create();
+    $other = Entry::factory()->newState()->create();
+    $favorite = Entry::factory()->create(['seen_at' => now(), 'favorited_at' => now()]);
+
+    Livewire::test(NewEntryTable::class)
+        ->set('selected', [(string) $selected->id, (string) $favorite->id])
+        ->call('deleteSelected')
+        ->assertSet('selected', []);
+
+    expect(Entry::pluck('id')->sort()->values()->all())->toBe([$other->id, $favorite->id]);
+});
+
+it('marks every new entry as viewed after selecting all', function () {
+    $this->actingAs(User::factory()->create());
+
+    $entries = Entry::factory()->newState()->count(2)->create();
+
+    Livewire::test(NewEntryTable::class)
+        ->call('setAllSelected')
+        ->assertSet('selected', $entries->pluck('id')->map(fn (int $id): string => (string) $id)->all())
+        ->call('markSelectedAsViewed');
+
+    expect(Entry::query()->newState()->count())->toBe(0);
+});
