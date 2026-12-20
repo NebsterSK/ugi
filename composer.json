@@ -22,14 +22,18 @@
     "require-dev": {
         "barryvdh/laravel-debugbar": "^4.0",
         "barryvdh/laravel-ide-helper": "^3.6",
+        "ekino/phpstan-banned-code": "^3.2",
         "fakerphp/faker": "^1.23",
+        "larastan/larastan": "^3.16",
         "laravel/boost": "^2.10",
         "laravel/pint": "^1.27",
         "laravel/tinker": "^3.1",
         "mockery/mockery": "^1.6",
         "nunomaduro/collision": "^8.6",
         "pestphp/pest": "^5.0",
-        "pestphp/pest-plugin-laravel": "^5.0"
+        "pestphp/pest-plugin-laravel": "^5.0",
+        "phpstan/phpstan": "^2.4",
+        "phpstan/phpstan-deprecation-rules": "^2.0"
     },
     "autoload": {
         "psr-4": {

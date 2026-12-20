@@ -100,7 +100,7 @@ class Sniff extends Command
      * Status and problem description of a run that finished with the given listing counts.
      *
      * @param  array{saved: int, skipped: int, failed: int}  $counts
-     * @return array{0: SniffRunStatus, 1: string|null}
+     * @return array{0: SniffRunStatus::Failed|SniffRunStatus::Warning, 1: string}|array{0: SniffRunStatus::Succeeded, 1: null}
      */
     protected function evaluate(array $counts): array
     {
@@ -134,7 +134,7 @@ class Sniff extends Command
 
         $recipient = config('mail.notification_recipient');
 
-        if (! $recipient) {
+        if (! is_string($recipient) || $recipient === '') {
             $this->warn('Found '.$newEntries->count().' new entries, but MAIL_NOTIFICATION_RECIPIENT is not set.');
 
             return $newEntries->count();

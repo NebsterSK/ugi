@@ -82,6 +82,19 @@ it('creates a filter', function () {
         ->and($filter->is_active)->toBeTrue();
 });
 
+it('stores the filter locations as integers', function () {
+    $this->actingAs(User::factory()->create())
+        ->post(route('filters.store'), [
+            'name' => 'Raca',
+            'property_type' => '3-izbove-byty',
+            'locations' => ['100012514', '100012524'],
+            'is_active' => '1',
+        ])
+        ->assertRedirect(route('filters.index'));
+
+    expect(json_decode(Filter::query()->toBase()->value('locations'), true))->toBe([100012514, 100012524]);
+});
+
 it('updates a filter', function () {
     $filter = Filter::factory()->create();
 

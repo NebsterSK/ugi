@@ -6,6 +6,9 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class EntryUpdateRequest extends FormRequest
 {
+    /**
+     * @return array<string, array<int, mixed>>
+     */
     public function rules(): array
     {
         return [

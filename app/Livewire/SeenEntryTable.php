@@ -10,6 +10,7 @@ use Rappasoft\LaravelLivewireTables\Views\Columns\LinkColumn;
 
 class SeenEntryTable extends DataTableComponent
 {
+    /** @var class-string<Entry> */
     protected $model = Entry::class;
 
     public function configure(): void
@@ -24,6 +25,9 @@ class SeenEntryTable extends DataTableComponent
             : []);
     }
 
+    /**
+     * @return array<int, Column>
+     */
     public function columns(): array
     {
         return [
@@ -33,6 +37,7 @@ class SeenEntryTable extends DataTableComponent
 
             LinkColumn::make('Title')
                 ->searchable(fn (Builder $query, $searchTerm) => $query->orWhere('title', 'LIKE', "%{$searchTerm}%"))
+                // @phpstan-ignore method.notFound (Column::make() is typed Column but returns static, a LinkColumn here)
                 ->title(fn ($row) => $row->title)
                 ->location(fn ($row) => route('entries.show', $row)),
             Column::make('Rooms', 'rooms')
@@ -65,6 +70,9 @@ class SeenEntryTable extends DataTableComponent
         ];
     }
 
+    /**
+     * @return Builder<Entry>
+     */
     public function builder(): Builder
     {
         return Entry::seen()->select([

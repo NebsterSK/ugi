@@ -246,6 +246,28 @@ it('skips a listing it cannot parse and saves the rest', function () {
     expect(Entry::pluck('internal_id')->all())->toBe(['Fine2']);
 });
 
+it('counts a listing whose link has no href as failed and saves the rest', function () {
+    Http::fake(['*' => Http::sequence()->push(str_replace(
+        '<a class="MuiBox-root" href="https://www.nehnutelnosti.sk/detail/Broken1/byt">',
+        '<a class="MuiBox-root">',
+        resultsPage([
+            ['internal_id' => 'Broken1', 'title' => 'Broken listing'],
+            ['internal_id' => 'Fine2', 'title' => 'Slnečný 4-izbový byt pri parku'],
+        ]),
+    ))->push('<html><body></body></html>')]);
+
+    Filter::factory()->create();
+
+    $this->artisan(Sniff::class)
+        ->expectsOutputToContain('Entry could not be parsed: The entry link has no href.')
+        ->assertSuccessful();
+
+    expect(Entry::pluck('internal_id')->all())->toBe(['Fine2'])
+        ->and(SniffRun::sole())
+        ->saved_count->toBe(1)
+        ->failed_count->toBe(1);
+});
+
 it('sniffs a single filter from the job, even an inactive one', function () {
     Http::fake(['*' => Http::response('<html><body></body></html>')]);
 
