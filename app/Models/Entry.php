@@ -70,30 +70,45 @@ class Entry extends Model
 
     // Scopes
 
+    /**
+     * @param  Builder<self>  $query
+     */
     #[Scope]
     protected function newState(Builder $query): void
     {
         $query->whereNull('seen_at')->whereNull('favorited_at')->where('is_ignored', false);
     }
 
+    /**
+     * @param  Builder<self>  $query
+     */
     #[Scope]
     protected function seen(Builder $query): void
     {
         $query->whereNotNull('seen_at')->whereNull('favorited_at')->where('is_ignored', false);
     }
 
+    /**
+     * @param  Builder<self>  $query
+     */
     #[Scope]
     protected function favorite(Builder $query): void
     {
         $query->whereNotNull('seen_at')->whereNotNull('favorited_at')->where('is_ignored', false);
     }
 
+    /**
+     * @param  Builder<self>  $query
+     */
     #[Scope]
     protected function ignored(Builder $query): void
     {
         $query->where('is_ignored', true);
     }
 
+    /**
+     * @param  Builder<self>  $query
+     */
     #[Scope]
     protected function notIgnored(Builder $query): void
     {
@@ -102,6 +117,9 @@ class Entry extends Model
 
     // Accessors & Mutators
 
+    /**
+     * @return Attribute<bool, never>
+     */
     public function isFavorite(): Attribute
     {
         return Attribute::make(get: function (): bool {
@@ -111,6 +129,8 @@ class Entry extends Model
 
     /**
      * Background colour of the price per m2, from green for the cheapest to red for the most expensive of all not ignored entries.
+     *
+     * @return Attribute<string, never>
      */
     public function pricePerSqmBackground(): Attribute
     {
@@ -126,6 +146,8 @@ class Entry extends Model
 
     /**
      * Whether the price per m2 is the lowest or the highest of all not ignored entries.
+     *
+     * @return Attribute<bool, never>
      */
     public function isPricePerSqmExtreme(): Attribute
     {
@@ -141,9 +163,14 @@ class Entry extends Model
      */
     public static function pricePerSqmRange(): array
     {
-        return once(fn (): array => [
-            'min' => (int) self::query()->notIgnored()->min('price_per_sqm'),
-            'max' => (int) self::query()->notIgnored()->max('price_per_sqm'),
-        ]);
+        return once(function (): array {
+            $min = self::query()->notIgnored()->min('price_per_sqm');
+            $max = self::query()->notIgnored()->max('price_per_sqm');
+
+            return [
+                'min' => is_numeric($min) ? (int) $min : 0,
+                'max' => is_numeric($max) ? (int) $max : 0,
+            ];
+        });
     }
 }

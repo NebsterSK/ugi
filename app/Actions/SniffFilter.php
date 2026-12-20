@@ -112,6 +112,11 @@ class SniffFilter
 
         try {
             $entryUrl = $node->filter(self::SELECTOR_ENTRY_URL)->first()->attr('href');
+
+            if ($entryUrl === null) {
+                throw new InvalidArgumentException('The entry link has no href.');
+            }
+
             $internalId = Str::of($entryUrl)->after('https://www.nehnutelnosti.sk/detail/')->before('/')->toString();
 
             $title = $node->filter(self::SELECTOR_TITLE)->first()->text();

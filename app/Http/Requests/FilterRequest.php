@@ -9,6 +9,9 @@ use Illuminate\Validation\Rule;
 
 class FilterRequest extends FormRequest
 {
+    /**
+     * @return array<string, array<int, mixed>>
+     */
     public function rules(): array
     {
         return [
@@ -70,19 +73,24 @@ class FilterRequest extends FormRequest
     }
 
     /**
-     * @return array{name: string, property_type: string, locations: array<int, string>, price_from: int|null, price_to: int|null, area_from: int|null, area_to: int|null, is_active: bool}
+     * @return array{name: string, property_type: PropertyType, locations: array<array-key, Location>, price_from: int|null, price_to: int|null, area_from: int|null, area_to: int|null, is_active: bool}
      */
     public function filterAttributes(): array
     {
         return [
-            'name' => $this->validated('name'),
-            'property_type' => $this->validated('property_type'),
-            'locations' => $this->validated('locations'),
-            'price_from' => $this->validated('price_from'),
-            'price_to' => $this->validated('price_to'),
-            'area_from' => $this->validated('area_from'),
-            'area_to' => $this->validated('area_to'),
+            'name' => $this->safe()->string('name')->toString(),
+            'property_type' => PropertyType::from($this->safe()->string('property_type')->toString()),
+            'locations' => $this->safe()->enums('locations', Location::class),
+            'price_from' => $this->validatedNullableInteger('price_from'),
+            'price_to' => $this->validatedNullableInteger('price_to'),
+            'area_from' => $this->validatedNullableInteger('area_from'),
+            'area_to' => $this->validatedNullableInteger('area_to'),
             'is_active' => $this->boolean('is_active'),
         ];
+    }
+
+    protected function validatedNullableInteger(string $key): ?int
+    {
+        return $this->safe()->filled($key) ? $this->safe()->integer($key) : null;
     }
 }

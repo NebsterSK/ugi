@@ -11,6 +11,7 @@ use Rappasoft\LaravelLivewireTables\Views\Columns\LinkColumn;
 
 class NewEntryTable extends DataTableComponent
 {
+    /** @var class-string<Entry> */
     protected $model = Entry::class;
 
     public function configure(): void
@@ -48,6 +49,9 @@ class NewEntryTable extends DataTableComponent
         $this->clearSelected();
     }
 
+    /**
+     * @return array<int, Column>
+     */
     public function columns(): array
     {
         return [
@@ -57,6 +61,7 @@ class NewEntryTable extends DataTableComponent
 
             LinkColumn::make('Title')
                 ->searchable(fn (Builder $query, $searchTerm) => $query->orWhere('title', 'LIKE', "%{$searchTerm}%"))
+                // @phpstan-ignore method.notFound (Column::make() is typed Column but returns static, a LinkColumn here)
                 ->title(fn ($row) => Str::of($row->title)->limit(70))
                 ->location(fn ($row) => route('entries.show', $row)),
             Column::make('Rooms', 'rooms')
@@ -85,6 +90,9 @@ class NewEntryTable extends DataTableComponent
         ];
     }
 
+    /**
+     * @return Builder<Entry>
+     */
     public function builder(): Builder
     {
         return Entry::newState()->select([

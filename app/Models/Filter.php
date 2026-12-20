@@ -73,6 +73,9 @@ class Filter extends Model
 
     // Scopes
 
+    /**
+     * @param  Builder<self>  $query
+     */
     #[Scope]
     protected function active(Builder $query): void
     {
